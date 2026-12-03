@@ -342,8 +342,11 @@ export async function verifyShippingCalendar({
   await clientWing
     .getByText(customer + ' · 오전 9시 방문', { exact: true })
     .waitFor()
-  await clientWing.getByRole('checkbox').check()
-  await clientWing.locator('input:checked').waitFor()
+  const instruction = clientWing.getByRole('checkbox', {
+    name: new RegExp(customer),
+  })
+  await instruction.check()
+  assert.equal(await instruction.isChecked(), true)
   assert.equal(await wing.locator('.rack-line').count(), 0)
   assert.equal(
     await section.getByRole('checkbox', { name: new RegExp(customer) }).count(),

@@ -865,3 +865,240 @@
   margin: 0;
   accent-color: #315648;
 }
+
+.inventory-tools {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 12px 0;
+}
+.inventory-tools button,
+.inventory-back {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 40px;
+}
+.stock-figures {
+  display: grid;
+  justify-items: end;
+  gap: 4px;
+  font-variant-numeric: tabular-nums;
+}
+.stock-figures strong {
+  font-size: 1.12rem;
+  font-weight: 760;
+  color: #172d23;
+}
+.stock-figures > span {
+  font-size: 0.81rem;
+  color: var(--muted);
+}
+.stock-figures .qty {
+  font: inherit;
+}
+.stock-figures i {
+  padding: 0 2px;
+  font-style: normal;
+}
+.stock-figures .has-waiting {
+  color: #755417;
+  font-weight: 650;
+}
+.stock-short {
+  font-size: 0.82rem;
+  color: #983b22;
+}
+.toggle-completed {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  font-size: 0.95rem;
+}
+.toggle-completed input {
+  width: 18px;
+  height: 18px;
+}
+.order-client {
+  margin: 20px 0 28px;
+}
+.order-client h2,
+.order-unassigned h2,
+.sales-day h2 {
+  font-size: 1.16rem;
+  margin: 12px 0;
+}
+.order-source {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  color: var(--muted);
+  font-size: 0.8rem;
+  padding: 6px 0;
+}
+.order-source details {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.order-item,
+.order-unassigned article {
+  padding: 12px 0;
+  border-top: 1px solid var(--line);
+}
+.order-item h3,
+.sales-client h4 {
+  font-size: 1rem;
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+.order-item dl {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  margin: 8px 0 0;
+  gap: 6px;
+}
+.order-item dt,
+.order-unassigned small {
+  font-size: 0.81rem;
+  color: var(--muted);
+}
+.order-item dd {
+  margin: 2px 0 0;
+  font-weight: 620;
+  font-variant-numeric: tabular-nums;
+}
+.order-item dl > div:last-child dd {
+  font-weight: 800;
+}
+.order-unassigned article {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.order-unassigned article > div {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.order-unassigned small {
+  display: block;
+}
+.order-unassigned .quiet {
+  flex-shrink: 0;
+}
+.sales-method > h3,
+.pick-section > .pick-client {
+  font-size: 1rem;
+  margin: 15px 0 4px;
+  padding: 7px 10px;
+  border-left: 3px solid #476353;
+  background: #eff4f0;
+}
+.sales-client h4 {
+  padding: 10px 0 4px;
+}
+.sales-day .movement-row {
+  min-height: 42px;
+  padding-block: 5px;
+}
+.day-trade[data-category='production_in'] > span {
+  color: #244f3d;
+  font-weight: 650;
+}
+.day-trade[data-category='production_out'] > span {
+  font-weight: 650;
+}
+.print-stock .inventory-tools {
+  justify-content: space-between;
+}
+.print-date {
+  font-size: 0.9rem;
+  color: var(--muted);
+}
+.stock-paper {
+  width: 100%;
+  border-collapse: collapse;
+  table-layout: fixed;
+  font-size: 0.91rem;
+}
+.stock-paper th,
+.stock-paper td {
+  text-align: left;
+  overflow-wrap: anywhere;
+  padding: 8px 5px;
+  border-bottom: 1px solid #c4cfc7;
+}
+.stock-paper th {
+  border-block: 1px solid #79887e;
+}
+.stock-paper th:first-child {
+  width: 52%;
+}
+.stock-paper th:last-child {
+  width: 21%;
+}
+.stock-paper th:last-child,
+.stock-paper td:last-child {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+.stock-paper small {
+  display: block;
+  margin-top: 2px;
+}
+@media (max-width: 580px) {
+  .stock-availability {
+    grid-template-columns: minmax(0, 1fr) 14px;
+    row-gap: 2px;
+    padding-block: 10px;
+  }
+  .stock-availability .stock-figures {
+    grid-area: 2 / 1;
+    justify-items: start;
+  }
+  .stock-availability .row-chevron {
+    grid-area: 1 / 2 / 3 / 3;
+  }
+}
+@media print {
+  @page {
+    size: A4;
+    margin: 12mm;
+  }
+  .shell:has(.print-stock) {
+    display: block;
+    min-height: auto;
+  }
+  .shell:has(.print-stock) :is(.sidebar, .skip, .no-print) {
+    display: none;
+  }
+  .shell:has(.print-stock) .content {
+    display: block;
+    max-width: none;
+    width: 100%;
+    padding: 0;
+    margin: 0;
+  }
+  .print-stock {
+    color: black;
+  }
+  .print-stock h1 {
+    font-size: 18pt;
+    margin: 0;
+  }
+  .stock-paper {
+    font-size: 9pt;
+  }
+  .stock-paper thead {
+    display: table-header-group;
+  }
+  .stock-paper tr {
+    break-inside: avoid;
+  }
+  .stock-paper td,
+  .stock-paper th {
+    padding: 4pt;
+  }
+}

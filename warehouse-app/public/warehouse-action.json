@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "재고 마스터 미승인 자료 등록",
-    "version": "2.4.0",
+    "version": "2.5.0",
     "description": "미승인 거래를 저장합니다. 사용자 확정 주문품은 기존 SKU에 연결하거나 한 번 생성합니다. 창고 증감은 일일 마감 승인 때 반영됩니다."
   },
   "servers": [
@@ -558,6 +558,30 @@
                 "first_warehouse_receipt": {
                   "type": "boolean",
                   "description": "실제 첫 창고 입고라는 선택 근거. 접수·마감에 필수가 아니며 이 표시로 보유량을 생성하지 않는다."
+                },
+                "order_ref": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "maxLength": 250,
+                  "description": "거래처 주문의 확정된 식별자. 같은 주문 입고·출고와 세트 구성품에 같은 값을 사용한다. 문서 기본값을 행에서 지정할 수 있다."
+                },
+                "order_customer": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "maxLength": 250,
+                  "description": "생산입고의 주문 거래처. 영업출고에서는 거래처와 일치해야 한다. 문서 기본값을 행에서 지정할 수 있다."
+                },
+                "ship_to": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "maxLength": 250,
+                  "description": "거래처와 다른 실제 받는 곳. 문서 기본값을 행에서 지정할 수 있다."
                 }
               },
               "additionalProperties": false
@@ -594,6 +618,30 @@
               "null"
             ],
             "description": "사전 검증 응답의 stamp. 접수 시 필요."
+          },
+          "order_ref": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "maxLength": 250,
+            "description": "거래처 주문의 확정된 식별자. 같은 주문 입고·출고와 세트 구성품에 같은 값을 사용한다. 문서 기본값을 행에서 지정할 수 있다."
+          },
+          "order_customer": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "maxLength": 250,
+            "description": "생산입고의 주문 거래처. 영업출고에서는 거래처와 일치해야 한다. 문서 기본값을 행에서 지정할 수 있다."
+          },
+          "ship_to": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "maxLength": 250,
+            "description": "거래처와 다른 실제 받는 곳. 문서 기본값을 행에서 지정할 수 있다."
           }
         },
         "additionalProperties": false
@@ -804,6 +852,30 @@
           "variant_key": {
             "type": "string",
             "description": "서버가 계산한 품목·사양 식별값"
+          },
+          "order_ref": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "maxLength": 250,
+            "description": "거래처 주문의 확정된 식별자. 같은 주문 입고·출고와 세트 구성품에 같은 값을 사용한다. 문서 기본값을 행에서 지정할 수 있다."
+          },
+          "order_customer": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "maxLength": 250,
+            "description": "생산입고의 주문 거래처. 영업출고에서는 거래처와 일치해야 한다. 문서 기본값을 행에서 지정할 수 있다."
+          },
+          "ship_to": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "maxLength": 250,
+            "description": "거래처와 다른 실제 받는 곳. 문서 기본값을 행에서 지정할 수 있다."
           }
         }
       },
@@ -1045,6 +1117,30 @@
               "integer",
               "null"
             ]
+          },
+          "order_ref": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "maxLength": 250,
+            "description": "거래처 주문의 확정된 식별자. 같은 주문 입고·출고와 세트 구성품에 같은 값을 사용한다. 문서 기본값을 행에서 지정할 수 있다."
+          },
+          "order_customer": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "maxLength": 250,
+            "description": "생산입고의 주문 거래처. 영업출고에서는 거래처와 일치해야 한다. 문서 기본값을 행에서 지정할 수 있다."
+          },
+          "ship_to": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "maxLength": 250,
+            "description": "거래처와 다른 실제 받는 곳. 문서 기본값을 행에서 지정할 수 있다."
           }
         }
       },

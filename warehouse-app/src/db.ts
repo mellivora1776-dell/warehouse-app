@@ -84,6 +84,7 @@ export function message(err: unknown): string {
       }
     }
     Object.assign(msg, {
+      WM8_ORDER: '같은 거래처·품목으로 확인된 생산입고 주문을 선택하세요.',
       WM5_CONFIRM:
         '확정한 주문품의 표준명, 사양, 모터·완성품 구분과 사용자 확인 근거를 확인하세요.',
       WM5_IDENTITY:

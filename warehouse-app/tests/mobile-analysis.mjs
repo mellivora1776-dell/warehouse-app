@@ -331,17 +331,24 @@ export async function verifyShippingCalendar({
   const future = page.locator('.pick-date[data-day="' + next + '"]')
   const section = future.locator('.pick-section').filter({
     has: page.getByRole('heading', {
-      name: customer + ' · 오전 9시 방문',
+      name: '방문',
       exact: true,
     }),
   })
   const wing = section.locator('.pick-item').filter({
     has: page.getByRole('heading', { name: 'KTB-012T 날개', exact: true }),
   })
-  await wing.getByRole('checkbox').check()
-  await wing.locator('input:checked').waitFor()
+  const clientWing = wing.filter({ hasText: customer })
+  await clientWing
+    .getByText(customer + ' · 오전 9시 방문', { exact: true })
+    .waitFor()
+  await clientWing.getByRole('checkbox').check()
+  await clientWing.locator('input:checked').waitFor()
   assert.equal(await wing.locator('.rack-line').count(), 0)
-  assert.equal(await section.getByRole('checkbox').count(), 2)
+  assert.equal(
+    await section.getByRole('checkbox', { name: new RegExp(customer) }).count(),
+    2,
+  )
   assert.equal(
     await page
       .locator('.pick-date[data-day="' + day + '"]')

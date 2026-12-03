@@ -13,6 +13,7 @@ import {
   verifyConfirmedOrder,
   verifyShippingCalendar,
 } from './mobile-analysis.mjs'
+import { verifyStockOperations } from './stock-operations-browser.mjs'
 import pin from '../api/pin.js'
 import intake from '../api/intake.js'
 import preflight from '../api/preflight.js'
@@ -370,10 +371,12 @@ try {
   await s.getByLabel('품목 상세 닫기').click()
   await navigate(s, false, 'sales', '영업출고 조회')
   await s.getByLabel('영업출고 일자').fill(day)
+  await s.getByRole('heading', { name: '직납', exact: true }).waitFor()
+  await s.getByText('기간·조회 조건', { exact: true }).click()
   await s.getByLabel('출고 방식').selectOption('직납')
   const movement = s.locator('.movement-row')
   await movement.getByText(detail.display_name).waitFor()
-  assert.match(await movement.textContent(), /2개/)
+  assert.match(await movement.textContent(), /2[대개]/)
   await movement.click()
   await s
     .getByRole('dialog')
@@ -525,6 +528,13 @@ try {
     })
   }
   await verifyConfirmedOrder({ page: a, rpc, navigate, fits })
+  await verifyStockOperations({
+    page: a,
+    rpc,
+    navigate,
+    fits,
+    output: process.env.WM_QA_ANALYSIS_PNG_DIR,
+  })
   await verifyShippingCalendar({
     page: a,
     rpc,

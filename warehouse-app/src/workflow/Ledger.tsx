@@ -16,6 +16,7 @@ import {
   rowLabel,
 } from './model'
 import { Evidence } from './Evidence'
+import { byMethod, destination, groupsBy, natural, units } from './operations'
 import {
   RecordEdit,
   AmendmentHistory,
@@ -155,7 +156,7 @@ export function Ledger({
   const [refresh, setRefresh] = useState(0),
     [edit, setEdit] = useState<{ m: Movement; deleting: boolean } | null>(null)
   const page = usePage<Movement>(
-    'wm2_log',
+    sales ? 'wm8_sales' : 'wm2_log',
     {
       p_filters: {
         item: itemId,
@@ -172,6 +173,49 @@ export function Ledger({
     'p_after',
     (r) => r.id,
     version + refresh,
+  )
+  const renderRow = (m: Movement) => (
+    <div key={m.id} className="ledger-line">
+      <button className="movement-row" onClick={() => setSelected(m)}>
+        <span>
+          {!sales && (
+            <small>
+              {m.work_day}
+              {m.corrects_entry ? ' · 정정' : ''}
+              {m.origin === 'manual' && m.document_id ? ' · 수기' : ''}
+            </small>
+          )}
+          <strong>{m.display_name}</strong>
+          {!sales && <span>{description(m)}</span>}
+          {m.record_rev > 0 && <small>기록 변경</small>}
+        </span>
+        <b>
+          {sales && m.record_signed_qty != null
+            ? (m.record_signed_qty > 0 ? '복원 ' : '') +
+              units(Math.abs(m.record_signed_qty), m.unit || '대')
+            : signed(m)}
+        </b>
+        <ChevronRight size={15} />
+      </button>
+      {admin && m.kind !== 'opening' && (
+        <div className="record-actions">
+          <button
+            className="record-action"
+            onClick={() => setEdit({ m, deleting: false })}
+          >
+            {m.record_deleted ? '기록 복구' : '수정'}
+          </button>
+          {!m.record_deleted && (
+            <button
+              className="record-action"
+              onClick={() => setEdit({ m, deleting: true })}
+            >
+              삭제
+            </button>
+          )}
+        </div>
+      )}
+    </div>
   )
   const filters = (
     <>
@@ -276,7 +320,7 @@ export function Ledger({
           reload={() => setRefresh((v) => v + 1)}
         />
       )}
-      <details className="expand ledger-filters" open={sales || undefined}>
+      <details className="expand ledger-filters">
         <summary>
           <SlidersHorizontal size={15} /> 기간·조회 조건
         </summary>
@@ -286,57 +330,46 @@ export function Ledger({
         <p className="error">종료일을 시작일 이후로 지정해 주세요.</p>
       ) : (
         <>
-          <div className="detail-heading">
-            <span>{sales ? '거래처 · 방식 / 품목' : '날짜 · 수불 내역'}</span>
-            <span>{sales ? '출고수량' : '수량'}</span>
-          </div>
-          {page.rows.map((m) => (
-            <div key={m.id} className="ledger-line">
-              <button
-                key={m.id}
-                className="movement-row"
-                onClick={() => setSelected(m)}
-              >
-                <span>
-                  <small>
-                    {m.work_day}
-                    {m.corrects_entry ? ' · 정정' : ''}
-                    {m.origin === 'manual' && m.document_id ? ' · 수기' : ''}
-                  </small>
-                  <strong>{sales ? description(m) : m.display_name}</strong>
-                  <span>
-                    {sales ? m.display_name : description(m)}
-                    {m.record_rev > 0 && ' · 기록 변경'}
-                  </span>
-                </span>
-                <b>
-                  {sales && m.record_signed_qty != null
-                    ? (m.record_signed_qty > 0 ? '복원 ' : '') +
-                      qty(Math.abs(m.record_signed_qty))
-                    : signed(m)}
-                </b>
-                <ChevronRight size={15} />
-              </button>
-              {admin && m.kind !== 'opening' && (
-                <div className="record-actions">
-                  <button
-                    className="record-action"
-                    onClick={() => setEdit({ m, deleting: false })}
-                  >
-                    {m.record_deleted ? '기록 복구' : '수정'}
-                  </button>
-                  {!m.record_deleted && (
-                    <button
-                      className="record-action"
-                      onClick={() => setEdit({ m, deleting: true })}
-                    >
-                      삭제
-                    </button>
-                  )}
-                </div>
-              )}
+          {!sales && (
+            <div className="detail-heading">
+              <span>날짜 · 수불 내역</span>
+              <span>수량</span>
             </div>
-          ))}
+          )}
+          {sales
+            ? groupsBy(page.rows, (m) => m.work_day)
+                .sort(
+                  ([a], [b]) => (sort === 'asc' ? 1 : -1) * a.localeCompare(b),
+                )
+                .map(([day, daily]) => (
+                  <section className="sales-day" key={day}>
+                    <h2>{day}</h2>
+                    {groupsBy(
+                      daily,
+                      (m) => m.ship_group || m.record_method || '방식 미확인',
+                    )
+                      .sort(([a], [b]) => byMethod(a, b))
+                      .map(([method, salesRows]) => (
+                        <section className="sales-method" key={method}>
+                          <h3>{method}</h3>
+                          {groupsBy(salesRows, (m) =>
+                            destination(
+                              m.record_customer || '거래처 미확인',
+                              m.ship_to,
+                            ),
+                          )
+                            .sort(([a], [b]) => natural.compare(a, b))
+                            .map(([buyer, items]) => (
+                              <section key={buyer} className="sales-client">
+                                <h4>{buyer}</h4>
+                                {items.map(renderRow)}
+                              </section>
+                            ))}
+                        </section>
+                      ))}
+                  </section>
+                ))
+            : page.rows.map(renderRow)}
           {!page.loading && !page.error && !page.rows.length && (
             <Empty title="조회 조건에 맞는 확정 기록이 없습니다" />
           )}

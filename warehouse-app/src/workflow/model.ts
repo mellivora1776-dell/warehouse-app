@@ -100,6 +100,8 @@ export type Row = {
   requester?: string
   remarks?: string
   packing?: string
+  ship_group?: string
+  ship_to?: string | null
   method_raw?: string | null
   posted_before?: number | null
   posted_after?: number | null
@@ -168,6 +170,7 @@ export type SKU = {
   made_to_order: boolean
 }
 export type Movement = {
+  unit?: string
   id: number
   item_id: string
   name: string
@@ -196,6 +199,8 @@ export type Movement = {
   approved_at: string | null
   corrects_entry: number | null
   related_document: string | null
+  ship_group?: string
+  ship_to?: string | null
   method_raw?: string | null
   display_name: string
   record_rev: number

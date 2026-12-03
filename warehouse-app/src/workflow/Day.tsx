@@ -1,3 +1,4 @@
+import { destination } from './operations'
 import { useState } from 'react'
 import { ChevronRight, AlertCircle } from 'lucide-react'
 import { rpc } from '../db'
@@ -137,7 +138,7 @@ export function Daily({
   openDays,
   changed,
 }: Props) {
-  const result = useData<DayData>('wm2_day', { p_day: day })
+  const result = useData<DayData>('wm8_day', { p_day: day })
   const d = result.data
   const [cat, setCat] = useState(''),
     [edit, setEdit] = useState<Row | null>(null),
@@ -257,8 +258,8 @@ export function Daily({
       '영업출고 · ' +
       rowLabel({
         ...r,
-        customer,
-        method: method || r.method,
+        customer: destination(customer || '거래처 미확인', r.ship_to),
+        method: r.ship_group || method || r.method,
         method_raw: method,
       })
     )
@@ -424,7 +425,11 @@ export function Daily({
               <article className="day-item" key={g[0].id}>
                 <h3>{standardName(g[0])}</h3>
                 {g.map((r) => (
-                  <div className="day-trade" key={r.id}>
+                  <div
+                    className="day-trade"
+                    data-category={r.category}
+                    key={r.id}
+                  >
                     <span>
                       {label(r)}
                       {completed(r) && (

@@ -10,12 +10,14 @@ import {
   ShieldCheck,
   LockKeyhole,
   ListOrdered,
+  Printer,
+  PackageSearch,
   ClipboardCheck,
   Truck,
   Files,
   ListChecks,
 } from 'lucide-react'
-import { db, rpc, message, type Item } from './db'
+import { db, rpc, message } from './db'
 import { Brand, SearchBox, Status, Refresh, Empty, useDebounce } from './ui'
 import { Detail } from './Detail'
 import { Staff } from './Staff'
@@ -23,7 +25,14 @@ import { Daily, Picking } from './workflow/Day'
 import { Intake } from './workflow/Intake'
 import { Ledger } from './workflow/Ledger'
 import { today } from './workflow/model'
-import { useData, Loading } from './workflow/shared'
+import { useData, Loading, ErrorText } from './workflow/shared'
+import { OrderStatus, StockPrint } from './workflow/InventoryTools'
+import {
+  natural,
+  byRack,
+  units,
+  type StockSnapshot,
+} from './workflow/operations'
 import './style.css'
 import './workflow/workflow.css'
 
@@ -105,12 +114,13 @@ function Login() {
     </div>
   )
 }
-const natural = new Intl.Collator('ko', { numeric: true })
 function Inventory({
   version,
   open,
   ready,
+  admin,
 }: {
+  admin: boolean
   version: number
   open: (id: string) => void
   ready: boolean
@@ -118,8 +128,13 @@ function Inventory({
   const [search, setSearch] = useState('')
   const q = useDebounce(search)
   const [sort, setSort] = useState('excel')
-  const result = useData<Item[]>('wm4_catalog', { p_query: q }, version)
-  const rows = [...(result.data ?? [])].sort((a, b) => {
+  const [view, setView] = useState<'stock' | 'orders' | 'print'>('stock')
+  const result = useData<StockSnapshot>(
+    'wm8_inventory',
+    { p_query: q },
+    version,
+  )
+  const rows = [...(result.data?.rows ?? [])].sort((a, b) => {
     let order = 0
     if (sort === 'name') order = natural.compare(a.display_name, b.display_name)
     if (sort === 'few' || sort === 'many')
@@ -129,14 +144,12 @@ function Inventory({
           : b.qty == null
             ? -1
             : (a.qty - b.qty) * (sort === 'few' ? 1 : -1)
-    if (sort === 'rack') {
-      const first = (r: Item) => [...r.racks].sort(natural.compare)[0]
-      const x = first(a),
-        y = first(b)
-      order = x && y ? natural.compare(x, y) : Number(!x) - Number(!y)
-    }
+    if (sort === 'rack') order = byRack(a.racks, b.racks)
     return order || a.ordinal - b.ordinal
   })
+  if (view === 'orders')
+    return <OrderStatus admin={admin} close={() => setView('stock')} />
+  if (view === 'print') return <StockPrint close={() => setView('stock')} />
   return (
     <>
       <div className="title-row">
@@ -148,6 +161,16 @@ function Inventory({
         onChange={setSearch}
         placeholder="품번, 품목명 또는 랙 위치 검색"
       />
+      <div className="inventory-tools">
+        <button className="quiet" onClick={() => setView('orders')}>
+          <PackageSearch size={16} />
+          주문품 현황
+        </button>
+        <button className="quiet" onClick={() => setView('print')}>
+          <Printer size={16} />
+          현재고표 인쇄
+        </button>
+      </div>
       <div className="list-meta">
         <span>
           {q ? '검색 결과' : '전체 품목'}{' '}
@@ -169,22 +192,26 @@ function Inventory({
           </select>
         </span>
       </div>
+      {result.data && <ErrorText text={result.error} />}
       <div className="stock-list">
-        <div className="table-head">
-          <span>품목명</span>
-          <span>현재고</span>
-        </div>
         {rows.map((r) => (
-          <button key={r.id} className="stock-row" onClick={() => open(r.id)}>
+          <button
+            key={r.id}
+            className="stock-row stock-availability"
+            onClick={() => open(r.id)}
+          >
             <span className="item-name">{r.display_name}</span>
-            <span className={'qty ' + (r.qty === null ? 'unknown' : '')}>
-              {r.qty === null ? (
-                '미확인'
-              ) : (
-                <>
-                  {r.qty.toLocaleString('ko-KR')}
-                  <small>대</small>
-                </>
+            <span className="stock-figures">
+              <strong>출고가능 {units(r.available, r.unit)}</strong>
+              <span>
+                장부재고 <span className="qty">{units(r.qty, r.unit)}</span>
+                <i> · </i>
+                <span className={r.waiting ? 'has-waiting' : ''}>
+                  출고 대기 {units(r.waiting, r.unit)}
+                </span>
+              </span>
+              {!!r.shortage && (
+                <b className="stock-short">{units(r.shortage, r.unit)} 부족</b>
               )}
             </span>
             <ChevronRight size={16} className="row-chevron" />
@@ -392,7 +419,12 @@ function Home({ user }: { user: User }) {
         ) : !role ? (
           <Status>계정 권한을 확인하는 중…</Status>
         ) : section === 'stock' ? (
-          <Inventory version={ver} ready={ready} open={setSelected} />
+          <Inventory
+            admin={role === 'admin'}
+            version={ver}
+            ready={ready}
+            open={setSelected}
+          />
         ) : section === 'staff' && role === 'admin' ? (
           <Staff />
         ) : section === 'daily' ? (

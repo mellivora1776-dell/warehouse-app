@@ -1,6 +1,13 @@
 import { useState } from 'react'
 import { MapPin } from 'lucide-react'
 import { rpc } from '../db'
+import {
+  byMethod,
+  byRack,
+  destination,
+  natural,
+  sortedRacks,
+} from './operations'
 import { Refresh } from '../ui'
 import { DayField, Loading, ErrorText, useData, useTask } from './shared'
 import {
@@ -17,8 +24,6 @@ type Calendar = {
   rows: Row[]
   removed: { work_day: string; name: string; qty: number }[]
 }
-const collator = new Intl.Collator('ko', { numeric: true })
-const racksFor = (r: Row) => [...(r.racks || [])].sort(collator.compare)
 const dateLabel = (d: string) =>
   Number(d.slice(5, 7)) + '월 ' + Number(d.slice(8)) + '일'
 
@@ -45,7 +50,10 @@ function delivery(r: Row) {
       : methodLabel(r) || ''
   const label =
     r.category === 'sale'
-      ? [r.customer, [time, method].filter(Boolean).join(' ')]
+      ? [
+          destination(r.customer || '거래처 미확인', r.ship_to),
+          [time, method].filter(Boolean).join(' '),
+        ]
           .filter(Boolean)
           .join(' · ')
       : rowLabel(r)
@@ -111,19 +119,15 @@ function PickItems({
   }
   const items = grouped(rows).sort(
     (a, b) =>
-      (byName
-        ? 0
-        : collator.compare(
-            racksFor(a[0])[0] || '￿',
-            racksFor(b[0])[0] || '￿',
-          )) || collator.compare(standardName(a[0]), standardName(b[0])),
+      (byName ? 0 : byRack(a[0].racks, b[0].racks)) ||
+      natural.compare(standardName(a[0]), standardName(b[0])),
   )
   return (
     <section className="pick-section">
       {heading && <h3 className="pick-client">{heading}</h3>}
       {items.map((g) => {
         const f = g[0],
-          racks = racksFor(f),
+          racks = sortedRacks(f.racks),
           name = standardName(f),
           total = g.every((r) => pickCount(r) != null)
             ? g.reduce((n, r) => n + (pickCount(r) || 0), 0)
@@ -196,10 +200,10 @@ export function Picking({
   koreaDay: string
 }) {
   const [selected, setSelected] = useState(''),
-    [view, setView] = useState('rack')
+    [view, setView] = useState('method')
   const [intent, setIntent] = useState<PickIntent | null>(null)
   const day = selected || koreaDay
-  const result = useData<Calendar>('wm6_picking', { p_day: day }),
+  const result = useData<Calendar>('wm8_picking', { p_day: day }),
     task = useTask(result.reload)
   const dates = new Map<string, Row[]>([[day, []]])
   for (const r of result.data?.rows || []) {
@@ -237,6 +241,7 @@ export function Picking({
         <label>
           보기
           <select value={view} onChange={(e) => setView(e.target.value)}>
+            <option value="method">출고 방식별 · 랙 위치순</option>
             <option value="rack">전체 랙 위치순</option>
             <option value="name">전체 품목명순</option>
             <option value="customer">거래처별</option>
@@ -257,18 +262,22 @@ export function Picking({
           const future = date > day,
             sections = new Map<string, { label?: string; rows: Row[] }>()
           for (const r of rows) {
-            const label = delivery(r).label,
-              sectioned = future || view === 'case' || view === 'customer'
-            const key = sectioned
-              ? JSON.stringify([
-                  future || view === 'case' ? r.case_id || r.document_id : '',
-                  label,
-                ])
-              : ''
-            const section = sections.get(key) || {
-              label: sectioned ? label : undefined,
-              rows: [],
-            }
+            const label =
+              view === 'method'
+                ? r.ship_group ||
+                  (r.category === 'production_out'
+                    ? '생산출고'
+                    : r.method || '방식 미확인')
+                : view === 'case'
+                  ? delivery(r).label
+                  : view === 'customer'
+                    ? destination(r.customer || rowLabel(r), r.ship_to)
+                    : undefined
+            const key =
+              view === 'case'
+                ? JSON.stringify([r.case_id || r.document_id, label])
+                : label || ''
+            const section = sections.get(key) || { label, rows: [] }
             section.rows.push(r)
             sections.set(key, section)
           }
@@ -288,18 +297,20 @@ export function Picking({
                     변경 지시에서 준비한 {x.name} {qty(x.qty)}가 빠졌습니다.
                   </p>
                 ))}
-              {[...sections.entries()].map(([key, g]) => (
-                <PickItems
-                  key={key}
-                  rows={g.rows}
-                  heading={g.label}
-                  byName={view === 'name'}
-                  admin={admin}
-                  busy={task.busy}
-                  intent={intent}
-                  toggle={toggle}
-                />
-              ))}
+              {[...sections.entries()]
+                .sort(([a], [b]) => (view === 'method' ? byMethod(a, b) : 0))
+                .map(([key, g]) => (
+                  <PickItems
+                    key={key}
+                    rows={g.rows}
+                    heading={g.label}
+                    byName={view === 'name'}
+                    admin={admin}
+                    busy={task.busy}
+                    intent={intent}
+                    toggle={toggle}
+                  />
+                ))}
               {!rows.length && (
                 <p className="pick-empty">이 날짜에 피킹할 품목이 없습니다.</p>
               )}
